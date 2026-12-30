@@ -1,0 +1,58 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';media-src blob:;img-src data:"><title>全场五对五｜GPAI 场边计分</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eff4f1;color:#143639;font:15px/1.5 'Microsoft YaHei',sans-serif}main{max-width:990px;margin:auto;padding:18px 16px 32px}
+header,section,.controls,.line{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header,.line{justify-content:space-between}header{margin-bottom:14px}h1{font-size:23px;margin:0;letter-spacing:.03em}small,.hint,summary{color:#48686b;font-size:13px}button,input,select,.file{font:inherit;padding:8px 11px;border-radius:8px;border:1px solid #bad0c8;color:#17494b;background:white}button,.file,summary{cursor:pointer;touch-action:manipulation}button:active{transform:translateY(1px)}button:disabled{opacity:.5;cursor:default}button:hover,.file:hover{border-color:#197b6b}input{width:98px}#sid{width:125px}#game{width:110px}.pri{background:#115d55;color:white;border:1px solid #115d55}.panel{padding:15px 18px;background:#fff;border-radius:14px;margin-bottom:12px;border:1px solid #dce6df}.controls{gap:8px}strong{font-size:17px}.pill{border-radius:7px;background:#e4f3eb;padding:5px 10px;color:#186655;font-weight:bold}
+.metrics{display:grid;grid-template-columns:repeat(5,1fr);background:#123d42;color:white;border-radius:12px;overflow:hidden;margin-bottom:12px}.metrics div{padding:12px 14px}.metrics div:last-child{background:#1d5c59}.metrics small{color:#c5e1d9}.metrics b{font-size:24px;display:block;font-variant-numeric:tabular-nums}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.group{grid-column:span 2}.keys{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:7px}.group .keys{grid-template-columns:repeat(4,1fr)}.keys button{padding:11px 13px;font-size:16px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;background:#e2f4ec;border:1px solid #c8e7d9;font-weight:bold}.keys b{font-size:21px}.keys button.no{background:#fcf0e1;color:#89411f;border-color:#eedcc7}.keys button.mix{background:#eaf1f8;color:#234e79;border-color:#d7e5f0}kbd{font-size:12px;color:#5c7174;background:#ffffffb5;padding:1px 4px;border-radius:4px}.keys button:hover{border-color:#365e61}.keys button:active{background:#badcdb}.sep{margin:12px 0;border-top:1px solid #e6ede9}.file input{display:none}video{width:100%;max-height:38vh;background:black;margin-top:12px}.muted{font-size:13px;color:#456568}#msg{color:#94440e}#recent{font-size:14px}.rule{margin-top:10px}.rule div{margin:8px 0}#log{max-height:190px;overflow:auto}#log div{padding:4px;border-top:1px solid #ddd}.danger{border:none;color:#9c4b32;background:transparent}button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #e6a750} 
+@media(max-width:700px){main{padding:10px 8px}.panel{padding:12px}.grid{display:block}.grid>div+div{margin-top:10px}.group .keys{grid-template-columns:1fr 1fr}.keys button{padding:10px;font-size:15px}.metrics div{padding:9px 5px;text-align:center}.metrics b{font-size:16px}.metrics small{font-size:11px}h1{font-size:19px}.hint{display:block}kbd{display:none}.controls{gap:6px}button,input,select,.file{font-size:14px;padding:8px}.line{gap:5px}}
+</style></head><body><main>
+<header><div><small>五年级篮球　/　全场五对五</small><h1>GPAI 场边计分器</h1></div><small id="save"></small></header>
+<section class="panel"><label>场次 <input id="game" maxlength="18" value="M01" aria-label="场次盲码"></label><label>学生 <select id="sel" aria-label="切换观察学生"></select></label><button id="add">＋ 新学生</button><label>节次 <select id="half"><option value="1">第一节</option><option value="2">第二节</option></select></label><label>总上场秒 <input type="number" id="secs" min="1" max="7200" step="1" value="600"></label><button id="rename">改编号</button></section>
+<div id="metrics" class="metrics"></div>
+<div class="panel">
+<div class="line"><div><span class="pill" id="who"></span>　<span class="muted" id="current"></span></div><button id="undo">撤销本节上一笔</button></div>
+<div class="sep"></div>
+<div class="grid">
+<div class="group"><strong>持球</strong>　<span class="hint">每次进攻第一次传、运或投，只选一格</span><div id="hold" class="keys"></div></div>
+<div><strong>接应</strong>　<span class="hint">前场有无可用接球位置</span><div id="sup" class="keys"></div></div>
+<div><strong>回防</strong>　<span class="hint">对手控球过中线时是否回到位</span><div id="ret" class="keys"></div></div>
+</div><div class="sep"></div><div class="line"><span id="recent" aria-live="polite"></span><span class="muted" id="warn"></span></div>
+</div>
+<div class="panel"><div class="line"><div class="controls"><label class="file">本地录像<input id="videoInput" type="file" accept="video/*"></label><button id="back" disabled>退 5 秒</button><button id="flag">标记待复核</button></div><small>录像不上传　数字键 1–8 记分</small></div><video id="vid" controls playsinline hidden></video><details><summary>查看当前学生两节明细</summary><div id="log"></div></details></div>
+<div class="panel"><div class="line"><div class="controls"><button class="pri" id="totals">导出全场汇总</button><button id="events">导出逐笔明细</button></div><button class="danger" id="clear">清空并新开场次</button></div><div class="muted" style="margin-top:8px">每场单独存档。核对两节及实际上场秒数，复制汇总 CSV 的 A 至 J 列数据到 Excel 对应测次，再填组别、班码、场次。只用匿名编号。</div><div id="msg" role="status"></div>
+<details class="rule"><summary>首次使用与判分提示</summary><div>先用“改编号”录入第一名学生编号，按“＋ 新学生”添加队友。一次跟一人。换节请手动切换。按钮上为本节次数，上方为两节合计比例。复看学生时，用下拉框切换。</div><div>选对指传给线路清楚的同伴、运向空处或护球摆脱、在限制区内无人正面封堵时出手。做成指队友接稳、运球合法保持控制或投中。例如空位近投未中，点“选对未成”。每人每次进攻最多一次持球、一次接应。未过中线就失去球权不评回防。</div><div>无机会跳过。遮挡时标记待复核，不计分。复核后可在明细中删除标记再补记。若打开录像，记录点击时的播放秒数。文件重开后需重选录像。记录仅存当前浏览器，请及时导出，切勿多窗口同时编辑。</div></details></div>
+</main><script>
+'use strict';
+const q=id=>document.getElementById(id), key='gpai5_school_v1', labels=['选对做成','选对未成','选错做成','选错未成','接应成','接应失','回防成','回防失','待复核'];
+const fresh=()=>({game:'M01',sel:0,p:[{id:'P001',sec:600,h:1,ev:[]}]});
+let s;try{s=JSON.parse(localStorage.getItem(key))}catch{} if(!s)s=fresh();
+const player=()=>s.p[s.sel],list=()=>player().ev.filter(x=>x.h===player().h),valid=t=>/^[A-Za-z][A-Za-z0-9_-]{0,17}$/.test(t);
+function save(){try{localStorage.setItem(key,JSON.stringify(s));q('save').textContent='离线使用　已保存到本浏览器'}catch{q('save').textContent='仅当前页面保留，请在关闭前导出'}}
+function count(es){let r=Array(9).fill(0);for(let e of es)r[e.i]++;return r}
+function show(txt=''){
+ const p=player(),v=count(p.ev),[a,b,c,d,e,f,g,h]=v,n=a+b+c+d,m=e+f,r=g+h,t=[(a+b)/n,(a+c)/n,e/m,g/r];t.push(t.reduce((x,y)=>x+y,0)/4);
+ q('metrics').innerHTML=t.map((x,i)=>'<div><small>'+['决策','执行','接应','回防','综合'][i]+'</small><b>'+(Number.isFinite(x)?(x*100).toFixed(1)+'%':'—')+'</b></div>').join('');
+ q('game').value=s.game;q('sel').replaceChildren(...s.p.map((y,i)=>new Option(y.id,i,false,i===s.sel)));q('half').value=p.h;q('secs').value=p.sec;
+ q('who').textContent=p.id+'　'+(p.h===1?'第一节':'第二节');q('current').textContent='本节 '+list().filter(x=>x.i<8).length+' 笔';
+ q('warn').textContent='两节机会　持球 '+n+'　接应 '+m+'　回防 '+r+(v[8]?'　待复核 '+v[8]:'');
+ let last=list().at(-1);q('recent').textContent=last?'上一笔　'+labels[last.i]:'本节尚无记录';q('undo').disabled=!last;
+ const curr=count(list());for(let i=0;i<8;i++)q('k'+i).textContent=curr[i];q('msg').textContent=txt;
+ q('log').replaceChildren(...p.ev.map((x,i)=>{let row=document.createElement('div'),btn=document.createElement('button');row.className='line';row.textContent='第'+x.h+'节　'+labels[x.i]+'　'+(x.t===null?'':x.t+' 秒');btn.textContent='删除该笔';btn.onclick=()=>{if(confirm('删除这一笔记录？')){p.ev.splice(i,1);show()}};row.append(btn);return row}).reverse());save();
+}
+function record(i){let p=player();p.ev.push({h:p.h,i,t:q('vid').hidden?null:+q('vid').currentTime.toFixed(2)});show()}
+for(let i=0;i<8;i++){const node=document.createElement('button');node.className=['','mix','mix','no','','no','','no'][i];node.id='key'+i;node.innerHTML='<kbd>'+(i+1)+'</kbd>'+labels[i]+'<b id="k'+i+'">0</b>';node.onclick=()=>record(i);q(i<4?'hold':i<6?'sup':'ret').append(node)}
+q('sel').onchange=()=>{s.sel=+q('sel').value;show()};q('half').onchange=()=>{player().h=+q('half').value;show()};
+q('game').onchange=()=>{let a=q('game').value.trim();if(!valid(a))return show('场次请用字母开头，例如 M01。');s.game=a;show()};
+q('secs').onchange=()=>{let n=+q('secs').value;if(!Number.isInteger(n)||n<1||n>7200)return show('请填实际在场的正整数秒数。');player().sec=n;show()};
+function change(add){let id=prompt('请输入字母开头的匿名编号，如 P012',add?'':player().id);if(id===null)return;id=id.trim().toUpperCase();if(!valid(id)||s.p.some((v,j)=>v.id===id&&(add||j!==s.sel)))return show('编号须唯一且以字母开头。');if(add){s.p.push({id,sec:600,h:1,ev:[]});s.sel=s.p.length-1}else player().id=id;show()}
+q('add').onclick=()=>change(true);q('rename').onclick=()=>change(false);
+q('undo').onclick=()=>{let p=player(),i=p.ev.findLastIndex(x=>x.h===p.h);if(i>=0)p.ev.splice(i,1);show()};
+q('flag').onclick=()=>record(8);
+let url;const video=q('vid');q('videoInput').onchange=ev=>{let f=ev.target.files[0];if(!f)return;if(url)URL.revokeObjectURL(url);video.src=url=URL.createObjectURL(f);video.hidden=false;q('back').disabled=false};
+q('back').onclick=()=>{video.currentTime=Math.max(0,video.currentTime-5)};
+document.addEventListener('keydown',ev=>{if(ev.repeat||ev.altKey||ev.ctrlKey||ev.metaKey||['INPUT','SELECT'].includes(ev.target.tagName))return;if(/^[1-8]$/.test(ev.key)){ev.preventDefault();record(+ev.key-1)}});
+function csv(rows,name){const u=URL.createObjectURL(new Blob(['\ufeff'+rows.map(row=>row.join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));let a=document.createElement('a');a.href=u;a.download=s.game+'_'+name+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),5000);show('已请求导出 '+name+'，请核对下载文件。')}
+q('totals').onclick=()=>{const rows=[['学生号','上场秒',...labels.slice(0,8),'场次','待复核笔数','第一节有效笔数','第二节有效笔数']];let warn=false;for(const p of s.p){const t=count(p.ev),u=[1,2].map(h=>p.ev.filter(x=>x.h===h&&x.i<8).length);if(t[8]||u.includes(0))warn=true;rows.push([p.id,p.sec,...(u[0]+u[1]?t.slice(0,8):Array(8).fill('')),s.game,t[8],...u])}if(!warn||confirm('有未记录的节次或待复核记录。仍导出草稿？未观察学生的次数会留空。'))csv(rows,'两节汇总')};
+q('events').onclick=()=>csv([['场次','学生号','节次','记录项','录像秒'],...s.p.flatMap(p=>p.ev.map(x=>[s.game,p.id,x.h,labels[x.i],x.t]))],'逐笔明细');
+q('clear').onclick=()=>{if(confirm('请先导出两张表。确认清除此场全部学生与记录？此操作无法撤销。')){s=fresh();video.pause();video.removeAttribute('src');video.load();video.hidden=true;q('videoInput').value='';q('back').disabled=true;if(url)URL.revokeObjectURL(url);show('新场次已打开，请先修改场次盲码。')}};
+show();
+</script></body></html>
